@@ -1,6 +1,6 @@
 # PostgreSQL/dvdrental -> DataFusion -> parquet
 
-Ceci est un exemple pour montrer que rust est non seulement rapide mais que DataFusion est aussi puissannt.
+Ceci est un exemple pour montrer que rust est non seulement rapide mais aussi la puissance de DataFusion.
 
 ## Exporter les tables PostgreSQL en Parquet
 
@@ -63,6 +63,8 @@ sudo ls -la $(podman volume inspect database | jq '.[].Mountpoint' | tr -d '"')
 ~~~
 
 ## DVDRental
+
+Il faut charger la base dvdrental.
 
 ~~~bash
 unzip tests/dvdrental/dvdrental.zip.bin -d /tmp
