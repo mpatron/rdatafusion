@@ -79,3 +79,64 @@ cargo fmt --
 cargo build
 PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
 ~~~
+
+## Resulats
+
+~~~bash
+user@localhost:~$PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
+2026-11-23T22:03:17.186733Z  INFO rdatafusion: Starting PostgreSQL export
+2026-11-23T22:03:17.186836Z  INFO rdatafusion: Connecting to PostgreSQL
+2026-11-23T22:03:17.253361Z  INFO rdatafusion: Connected to PostgreSQL
+2026-11-23T22:03:17.253463Z  INFO rdatafusion: Created output directory output=parquet
+2026-11-23T22:03:17.256145Z  INFO rdatafusion: Found PostgreSQL tables to export table_count=15
+2026-11-23T22:03:17.256182Z  INFO rdatafusion: Starting table export schema="public" table="actor"
+2026-11-23T22:03:17.268155Z  INFO rdatafusion: Table export completed schema="public" table="actor" rows=200 output=parquet/public/actor.parquet
+2026-11-23T22:03:17.268265Z  INFO rdatafusion: Starting table export schema="public" table="address"
+2026-11-23T22:03:17.288756Z  INFO rdatafusion: Table export completed schema="public" table="address" rows=603 output=parquet/public/address.parquet
+2026-11-23T22:03:17.288878Z  INFO rdatafusion: Starting table export schema="public" table="category"
+2026-11-23T22:03:17.292907Z  INFO rdatafusion: Table export completed schema="public" table="category" rows=16 output=parquet/public/category.parquet
+2026-11-23T22:03:17.292986Z  INFO rdatafusion: Starting table export schema="public" table="city"
+2026-11-23T22:03:17.303680Z  INFO rdatafusion: Table export completed schema="public" table="city" rows=600 output=parquet/public/city.parquet
+2026-11-23T22:03:17.303796Z  INFO rdatafusion: Starting table export schema="public" table="country"
+2026-11-23T22:03:17.308553Z  INFO rdatafusion: Table export completed schema="public" table="country" rows=109 output=parquet/public/country.parquet
+2026-11-23T22:03:17.308630Z  INFO rdatafusion: Starting table export schema="public" table="customer"
+2026-11-23T22:03:17.327276Z  INFO rdatafusion: Table export completed schema="public" table="customer" rows=599 output=parquet/public/customer.parquet
+2026-11-23T22:03:17.327374Z  INFO rdatafusion: Starting table export schema="public" table="film"
+2026-11-23T22:03:17.362067Z  INFO rdatafusion: Table export completed schema="public" table="film" rows=1000 output=parquet/public/film.parquet
+2026-11-23T22:03:17.362165Z  INFO rdatafusion: Starting table export schema="public" table="film_actor"
+2026-11-23T22:03:17.401235Z  INFO rdatafusion: Table export completed schema="public" table="film_actor" rows=5462 output=parquet/public/film_actor.parquet
+2026-11-23T22:03:17.401325Z  INFO rdatafusion: Starting table export schema="public" table="film_category"
+2026-11-23T22:03:17.413319Z  INFO rdatafusion: Table export completed schema="public" table="film_category" rows=1000 output=parquet/public/film_category.parquet
+2026-11-23T22:03:17.413457Z  INFO rdatafusion: Starting table export schema="public" table="inventory"
+2026-11-23T22:03:17.458522Z  INFO rdatafusion: Table export completed schema="public" table="inventory" rows=4581 output=parquet/public/inventory.parquet
+2026-11-23T22:03:17.458607Z  INFO rdatafusion: Starting table export schema="public" table="language"
+2026-11-23T22:03:17.462349Z  INFO rdatafusion: Table export completed schema="public" table="language" rows=6 output=parquet/public/language.parquet
+2026-11-23T22:03:17.462401Z  INFO rdatafusion: Starting table export schema="public" table="payment"
+2026-11-23T22:03:17.676638Z  INFO rdatafusion: Table export completed schema="public" table="payment" rows=14596 output=parquet/public/payment.parquet
+2026-11-23T22:03:17.676740Z  INFO rdatafusion: Starting table export schema="public" table="rental"
+2026-11-23T22:03:17.937786Z  INFO rdatafusion: Table export completed schema="public" table="rental" rows=16044 output=parquet/public/rental.parquet
+2026-11-23T22:03:17.937883Z  INFO rdatafusion: Starting table export schema="public" table="staff"
+2026-11-23T22:03:17.942557Z  INFO rdatafusion: Table export completed schema="public" table="staff" rows=2 output=parquet/public/staff.parquet
+2026-11-23T22:03:17.942638Z  INFO rdatafusion: Starting table export schema="public" table="store"
+2026-11-23T22:03:17.946945Z  INFO rdatafusion: Table export completed schema="public" table="store" rows=2 output=parquet/public/store.parquet
+2026-11-23T22:03:17.947079Z  INFO rdatafusion: Loading Parquet files into DataFusion
+2026-11-23T22:03:17.949688Z  INFO rdatafusion: Registering Parquet files
+2026-11-23T22:03:17.954763Z  INFO rdatafusion: Executing DataFusion query
++---------------------+-------------+
+| title               | actor_count |
++---------------------+-------------+
+| Lambs Cincinatti    | 15          |
+| Boondock Ballroom   | 13          |
+| Chitty Lock         | 13          |
+| Dracula Crystal     | 13          |
+| Crazy Home          | 13          |
+| Random Go           | 13          |
+| Mummy Creatures     | 13          |
+| Titanic Boondock    | 12          |
+| Arabia Dogma        | 12          |
+| Hellfighters Sierra | 12          |
++---------------------+-------------+
+2026-11-23T22:03:18.005111Z  INFO rdatafusion: End DataFusion query
+2026-11-23T22:03:18.005312Z  INFO rdatafusion: Program completed successfully
+user@localhost:~$
+~~~
