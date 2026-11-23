@@ -5,7 +5,7 @@ set -euo pipefail
 # -o pipefail : fait échouer une chaîne de commandes si une seule commande du pipeline échoue.
 
 # === Variables de travail ===
-# Voir le fichier .envrc pour les variables d'environnement
+# Voir le fichier .envrc pour les variables d'environnement et direnv pour le charger.
 # ============================
 
 # === Podman =================
