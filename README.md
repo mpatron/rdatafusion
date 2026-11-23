@@ -20,70 +20,9 @@ podman system prune --all --force
 
 PostgreSQL et pdAdmin 4, en même temps dans un pod pour un petit developpement rapide ou non.
 
-### Installation du pod
+### Lancement dans podman
 
-~~~bash
-# === Variables de travail ===
-PG_DB="mydb"
-PG_USER="myuser"
-PG_PASSWORD="HelloWorld!"
-POSTGRES_PODNAME="pg"
-POSTGRES_IMAGE="docker.io/library/postgres"
-POSTGRES_VERSION="19"
-# POSTGRES_VERSION="latest"
-GREEN='\033[0;32m'
-NOCOLOR='\033[0m'
-# ============================
-
-# === Podman =================
-podman volume create --ignore database
-printf "${PG_PASSWORD}" | podman secret create --replace mysecretpostgrespassword -
-podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData'
-if podman pod exists ${POSTGRES_PODNAME} ; then
-  echo "Le pod ${POSTGRES_PODNAME} existe déjà."
-else
-  podman pod create --name ${POSTGRES_PODNAME} --publish 9876:80 --publish 5432:5432
-  echo "Le pod ${POSTGRES_PODNAME} a été créé."
-fi
-# podman pod rm postgres
-podman pull docker.io/dpage/pgadmin4:latest
-podman run --detach --rm --pod=${POSTGRES_PODNAME} --name web \
-  --replace \
-  --env PGADMIN_DEFAULT_EMAIL=${PG_USER}@example.com \
-  --secret mysecretpostgrespassword,type=env,target=PGADMIN_DEFAULT_PASSWORD \
-  dpage/pgadmin4:latest
-podman pull ${POSTGRES_IMAGE}:${POSTGRES_VERSION}
-podman run --detach --rm --pod=${POSTGRES_PODNAME} --name db \
-  --replace \
-  --env POSTGRES_DB=${PG_DB} \
-  --env POSTGRES_USER=${PG_USER} \
-  --env POSTGRES_PASSWORD="${PG_PASSWORD}" \
-  --secret mysecretpostgrespassword,type=env,target=POSTGRES_PASSWORD \
-  --volume database:/var/lib/postgresql/data:Z \
-  ${POSTGRES_IMAGE}:${POSTGRES_VERSION}
-podman ps --pod --all
-
-podman run --detach --rm --name db \
-  --replace --publish 5432:5432 \
-  --env POSTGRES_DB=${PG_DB} \
-  --env POSTGRES_USER=${PG_USER} \
-  --env POSTGRES_PASSWORD="${PG_PASSWORD}" \
-  ${POSTGRES_IMAGE}:${POSTGRES_VERSION}
-
-PGPASSWORD="${PG_PASSWORD}" psql --host=127.0.0.1 --port=5432 --username=myuser --dbname=mydb
-# ============================
-
-# === Affichage ==============
-echo -e "${GREEN}"'Login into bash with psql :'"${NOCOLOR}"
-echo -e "${GREEN}"'  PGPASSWORD="${PG_PASSWORD}" psql -h localhost -U ${PG_USER} ${PG_DB}'"${NOCOLOR}"
-echo -e "${GREEN}"'or'"${NOCOLOR}"
-echo -e "${GREEN}""  PGPASSWORD="${PG_PASSWORD}" psql -h localhost -U ${PG_USER} ${PG_DB}""${NOCOLOR}"
-echo -e "${GREEN}"'Login browser :'"${NOCOLOR}"
-echo -e "${GREEN}"'  - url      : http://localhost:9876'"${NOCOLOR}"
-echo -e "${GREEN}"'  - login    :' "${PG_USER}@example.com""${NOCOLOR}"
-echo -e "${GREEN}"'  - password :' "$(podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData')""${NOCOLOR}"
-# ============================
-~~~
+Lancer bin/pgcreate.sh
 
 ### Configuration de pgadmin4
 
@@ -95,10 +34,20 @@ echo -e "${GREEN}"'  - password :' "$(podman secret inspect mysecretpostgrespass
 
 ### Suppression du pod
 
+Lancer bin/pgdelete.sh
+
+### Debug
+
+Voir s'il y a des données
+
 ~~~bash
 sudo ls -la $(podman volume inspect database | jq '.[].Mountpoint' | tr -d '"')
-podman pod stop --ignore ${POSTGRES_PODNAME}
-podman pod rm --ignore --force ${POSTGRES_PODNAME}
-podman volume rm database
-podman ps --pod --all
+~~~
+
+## DVDRental
+
+~~~bash
+unzip tests/dvdrental/dvdrental.zip.bin -d /tmp
+PGPASSWORD="${PG_PASSWORD}" pg_restore --host=localhost --username=${PG_USER} --dbname=${PG_DB} --verbose --clean --if-exists --no-owner /tmp/dvdrental.tar
+PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command='\dt+'
 ~~~

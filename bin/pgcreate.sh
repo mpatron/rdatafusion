@@ -4,6 +4,11 @@ set -euo pipefail
 # -u : provoque une erreur si une variable n’est pas définie.
 # -o pipefail : fait échouer une chaîne de commandes si une seule commande du pipeline échoue.
 
+# === Variables de travail ===
+# Voir le fichier .envrc pour les variables d'environnement
+# ============================
+
+# === Podman =================
 podman volume create --ignore database
 printf "${PG_PASSWORD}" | podman secret create --replace mysecretpostgrespassword -
 podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData'
@@ -26,7 +31,18 @@ podman run --detach --rm --pod=${POSTGRES_PODNAME} --name db \
   --env POSTGRES_DB=${PG_DB} \
   --env POSTGRES_USER=${PG_USER} \
   --secret mysecretpostgrespassword,type=env,target=POSTGRES_PASSWORD \
-  --volume database:/var/lib/postgresql/data:Z \
+  --volume database:/var/lib/postgresql:Z \
   ${POSTGRES_IMAGE}:${POSTGRES_VERSION}
 podman ps --pod --all
+# ============================
 
+# === Affichage ==============
+echo -e "${GREEN}"'Login into bash with psql :'"${NOCOLOR}"
+echo -e "${GREEN}"'  PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB}'"${NOCOLOR}"
+echo -e "${GREEN}"'or'"${NOCOLOR}"
+echo -e "${GREEN}""  PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB}""${NOCOLOR}"
+echo -e "${GREEN}"'Login browser :'"${NOCOLOR}"
+echo -e "${GREEN}"'  - url      : http://localhost:9876'"${NOCOLOR}"
+echo -e "${GREEN}"'  - login    :' "${PG_USER}@example.com""${NOCOLOR}"
+echo -e "${GREEN}"'  - password :' "$(podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData')""${NOCOLOR}"
+# ============================
