@@ -1,6 +1,7 @@
 use std::{env, fs, path::Path, sync::Arc};
 
 use anyhow::{Context, Result};
+use datafusion::prelude::*;
 use datafusion::{
     arrow::{
         array::{ArrayRef, StringArray},
@@ -11,11 +12,19 @@ use datafusion::{
 };
 use futures_util::TryStreamExt;
 use tokio_postgres::{Config, NoTls, Row};
+use tracing_subscriber::EnvFilter;
 
 const ROWS_PER_BATCH: usize = 8_192;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .init();
+    tracing::info!("Starting PostgreSQL export");
+
     let mut config = Config::new();
     config
         .host(&env::var("PGHOST").unwrap_or_else(|_| "localhost".to_owned()))
@@ -27,18 +36,21 @@ async fn main() -> Result<()> {
         config.port(port.parse().context("PGPORT must be a valid port number")?);
     }
 
+    tracing::info!("Connecting to PostgreSQL");
     let (client, connection) = config
         .connect(NoTls)
         .await
         .context("could not connect to PostgreSQL")?;
+    tracing::info!("Connected to PostgreSQL");
     tokio::spawn(async move {
         if let Err(error) = connection.await {
-            eprintln!("PostgreSQL connection error: {error}");
+            tracing::error!(%error, "PostgreSQL connection error");
         }
     });
 
     let output_dir = Path::new("parquet");
     fs::create_dir_all(output_dir).context("could not create parquet output directory")?;
+    tracing::info!(output = %output_dir.display(), "Created output directory");
 
     let tables = client
         .query(
@@ -51,6 +63,10 @@ async fn main() -> Result<()> {
         )
         .await
         .context("could not list PostgreSQL tables")?;
+    tracing::info!(
+        table_count = tables.len(),
+        "Found PostgreSQL tables to export"
+    );
 
     for table in tables {
         let schema_name: String = table.get("schemaname");
@@ -59,6 +75,10 @@ async fn main() -> Result<()> {
         export_table(&client, &schema_name, &table_name, output_dir).await?;
     }
 
+    tracing::info!("Loading Parquet files into DataFusion");
+    load_parquet_and_expore().await?;
+
+    tracing::info!("Program completed successfully");
     Ok(())
 }
 
@@ -68,6 +88,12 @@ async fn export_table(
     table_name: &str,
     output_dir: &Path,
 ) -> Result<()> {
+    tracing::info!(
+        schema = schema_name,
+        table = table_name,
+        "Starting table export"
+    );
+
     let columns = client
         .query(
             "SELECT column_name
@@ -121,6 +147,7 @@ async fn export_table(
     let mut column_values =
         vec![Vec::<Option<String>>::with_capacity(ROWS_PER_BATCH); columns.len()];
     let mut row_count = 0;
+    let mut total_rows = 0;
     while let Some(row) = stream
         .try_next()
         .await
@@ -128,10 +155,17 @@ async fn export_table(
     {
         append_row_values(&row, &mut column_values)?;
         row_count += 1;
+        total_rows += 1;
         if row_count == ROWS_PER_BATCH {
             writer
                 .write(&make_record_batch(&schema, column_values)?)
                 .with_context(|| format!("could not write {}", table_path.display()))?;
+            tracing::debug!(
+                schema = schema_name,
+                table = table_name,
+                rows = total_rows,
+                "Wrote Parquet batch"
+            );
             column_values =
                 vec![Vec::<Option<String>>::with_capacity(ROWS_PER_BATCH); columns.len()];
             row_count = 0;
@@ -146,9 +180,12 @@ async fn export_table(
         .close()
         .with_context(|| format!("could not finalize {}", table_path.display()))?;
 
-    println!(
-        "Exported {schema_name}.{table_name} to {}",
-        table_path.display()
+    tracing::info!(
+        schema = schema_name,
+        table = table_name,
+        rows = total_rows,
+        output = %table_path.display(),
+        "Table export completed"
     );
     Ok(())
 }
@@ -188,4 +225,50 @@ fn encode_path_component(value: &str) -> String {
         }
     }
     encoded
+}
+
+async fn load_parquet_and_expore() -> Result<()> {
+    let ctx = SessionContext::new();
+
+    // 2. Enregistrer les fichiers Parquet en tant que tables SQL
+    // Note : Vous pouvez aussi passer un chemin de dossier (ex: "data/orders/")
+    // pour charger automatiquement plusieurs fichiers partitionnés dans une même table.
+    tracing::info!("Registering Parquet files");
+    ctx.register_parquet(
+        "users",
+        "parquet/actor.parquet",
+        ParquetReadOptions::default(),
+    )
+    .await?;
+    ctx.register_parquet(
+        "users",
+        "parquet/film_actor.parquet",
+        ParquetReadOptions::default(),
+    )
+    .await?;
+    ctx.register_parquet(
+        "users",
+        "parquet/film.parquet",
+        ParquetReadOptions::default(),
+    )
+    .await?;
+
+    // 3. Écrire et exécuter la requête SQL entre les deux tables
+    let sql = "
+      SELECT f.title, COUNT(a.actor_id) as actor_count
+      FROM film f
+      INNER JOIN film_actor fa ON f.film_id = fa.film_id
+      INNER JOIN actor a ON a.actor_id = fa.actor_id
+      GROUP BY f.title
+      ORDER BY actor_count DESC
+    ";
+
+    tracing::info!("Executing DataFusion query");
+    let df = ctx.sql(sql).await?;
+
+    // 4. Afficher les résultats dans le terminal
+    df.show().await?;
+    tracing::info!("End DataFusion query");
+
+    Ok(())
 }

@@ -71,6 +71,7 @@ PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname
 ## Run
 
 ~~~bash
+cargo fmt --
 cargo build
 PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
 ~~~
