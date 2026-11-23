@@ -1,5 +1,21 @@
 # PostgreSQL/dvdrental -> DataFusion -> parquet
 
+## Exporter les tables PostgreSQL en Parquet
+
+Le programme exporte chaque table des schémas utilisateur dans un fichier
+`parquet/<schema>/<table>.parquet`. Les identifiants de chemin sont encodés si
+nécessaire. Les colonnes sont exportées en texte afin de prendre en charge les
+différents types PostgreSQL sans conversion implicite.
+
+Définir `PGPASSWORD` ainsi que, si nécessaire, `PGHOST`, `PGPORT`, `PGUSER` et
+`PGDATABASE`, puis lancer :
+
+~~~bash
+cargo run
+~~~
+
+Les valeurs par défaut de connexion sont `localhost`, `myuser` et `mydb`.
+
 ## podman
 
 ~~~bash
@@ -50,4 +66,11 @@ sudo ls -la $(podman volume inspect database | jq '.[].Mountpoint' | tr -d '"')
 unzip tests/dvdrental/dvdrental.zip.bin -d /tmp
 PGPASSWORD="${PG_PASSWORD}" pg_restore --host=localhost --username=${PG_USER} --dbname=${PG_DB} --verbose --clean --if-exists --no-owner /tmp/dvdrental.tar
 PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command='\dt+'
+~~~
+
+## Run
+
+~~~bash
+cargo build
+PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
 ~~~

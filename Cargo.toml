@@ -4,5 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.105"
 datafusion = "55.1.0"
+futures-util = "0.3.34"
 tokio = { version = "1.0", features = ["rt-multi-thread"] }
+tokio-postgres = "0.7.18"
