@@ -1,5 +1,7 @@
 # PostgreSQL/dvdrental -> DataFusion -> parquet
 
+Ceci est un exemple pour montrer que rust est non seulement rapide mais que DataFusion est aussi puissannt.
+
 ## Exporter les tables PostgreSQL en Parquet
 
 Le programme exporte chaque table des schémas utilisateur dans un fichier
