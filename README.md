@@ -27,7 +27,8 @@ PostgreSQL et pdAdmin 4, en même temps dans un pod pour un petit developpement 
 PG_DB="mydb"
 PG_USER="myuser"
 PG_PASSWORD="HelloWorld!"
-POSTGRES_PODNAME="postgres"
+POSTGRES_PODNAME="pg"
+POSTGRES_IMAGE="docker.io/library/postgres"
 POSTGRES_VERSION="19"
 # POSTGRES_VERSION="latest"
 GREEN='\033[0;32m'
@@ -36,7 +37,7 @@ NOCOLOR='\033[0m'
 
 # === Podman =================
 podman volume create --ignore database
-printf ${PG_PASSWORD} | podman secret create --replace mysecretpostgrespassword -
+printf "${PG_PASSWORD}" | podman secret create --replace mysecretpostgrespassword -
 podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData'
 if podman pod exists ${POSTGRES_PODNAME} ; then
   echo "Le pod ${POSTGRES_PODNAME} existe déjà."
@@ -51,14 +52,25 @@ podman run --detach --rm --pod=${POSTGRES_PODNAME} --name web \
   --env PGADMIN_DEFAULT_EMAIL=${PG_USER}@example.com \
   --secret mysecretpostgrespassword,type=env,target=PGADMIN_DEFAULT_PASSWORD \
   dpage/pgadmin4:latest
-podman pull docker.io/library/postgres:${POSTGRES_VERSION}
+podman pull ${POSTGRES_IMAGE}:${POSTGRES_VERSION}
 podman run --detach --rm --pod=${POSTGRES_PODNAME} --name db \
   --replace \
   --env POSTGRES_DB=${PG_DB} \
   --env POSTGRES_USER=${PG_USER} \
+  --env POSTGRES_PASSWORD="${PG_PASSWORD}" \
   --secret mysecretpostgrespassword,type=env,target=POSTGRES_PASSWORD \
   --volume database:/var/lib/postgresql/data:Z \
-  postgres:${POSTGRES_VERSION}
+  ${POSTGRES_IMAGE}:${POSTGRES_VERSION}
+podman ps --pod --all
+
+podman run --detach --rm --name db \
+  --replace --publish 5432:5432 \
+  --env POSTGRES_DB=${PG_DB} \
+  --env POSTGRES_USER=${PG_USER} \
+  --env POSTGRES_PASSWORD="${PG_PASSWORD}" \
+  ${POSTGRES_IMAGE}:${POSTGRES_VERSION}
+
+PGPASSWORD="${PG_PASSWORD}" psql --host=127.0.0.1 --port=5432 --username=myuser --dbname=mydb
 # ============================
 
 # === Affichage ==============
@@ -85,7 +97,8 @@ echo -e "${GREEN}"'  - password :' "$(podman secret inspect mysecretpostgrespass
 
 ~~~bash
 sudo ls -la $(podman volume inspect database | jq '.[].Mountpoint' | tr -d '"')
-podman pod stop --ignore postgres
-podman pod rm --ignore --force postgres
+podman pod stop --ignore ${POSTGRES_PODNAME}
+podman pod rm --ignore --force ${POSTGRES_PODNAME}
 podman volume rm database
+podman ps --pod --all
 ~~~
