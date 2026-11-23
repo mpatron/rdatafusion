@@ -235,20 +235,20 @@ async fn load_parquet_and_expore() -> Result<()> {
     // pour charger automatiquement plusieurs fichiers partitionnés dans une même table.
     tracing::info!("Registering Parquet files");
     ctx.register_parquet(
-        "users",
-        "parquet/actor.parquet",
+        "actor",
+        "parquet/public/actor.parquet",
         ParquetReadOptions::default(),
     )
     .await?;
     ctx.register_parquet(
-        "users",
-        "parquet/film_actor.parquet",
+        "film_actor",
+        "parquet/public/film_actor.parquet",
         ParquetReadOptions::default(),
     )
     .await?;
     ctx.register_parquet(
-        "users",
-        "parquet/film.parquet",
+        "film",
+        "parquet/public/film.parquet",
         ParquetReadOptions::default(),
     )
     .await?;
@@ -261,6 +261,7 @@ async fn load_parquet_and_expore() -> Result<()> {
       INNER JOIN actor a ON a.actor_id = fa.actor_id
       GROUP BY f.title
       ORDER BY actor_count DESC
+      LIMIT 10
     ";
 
     tracing::info!("Executing DataFusion query");
