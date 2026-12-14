@@ -69,14 +69,23 @@ Il faut charger la base dvdrental.
 ~~~bash
 unzip tests/dvdrental/dvdrental.zip.bin -d /tmp
 PGPASSWORD="${PG_PASSWORD}" pg_restore --host=localhost --username=${PG_USER} --dbname=${PG_DB} --verbose --clean --if-exists --no-owner /tmp/dvdrental.tar
+PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command="VACUUM (VERBOSE, ANALYZE);"
 PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command='\dt+'
 ~~~
 
 ## Run
 
 ~~~bash
+# Pour afficher toutes les dépendances ayant une mise à jour disponible :
+cargo install cargo-outdated
+cargo outdated
+# Pour mettre à jour toutes les dépendances vers les dernières versions autorisées :
+cargo update
+# Pour formater le code
 cargo fmt --
+# Pour compiler le code
 cargo build
+# Pour le lancer
 PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
 ~~~
 
@@ -139,4 +148,27 @@ user@localhost:~$PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
 2026-11-23T22:03:18.005111Z  INFO rdatafusion: End DataFusion query
 2026-11-23T22:03:18.005312Z  INFO rdatafusion: Program completed successfully
 user@localhost:~$
+~~~
+
+## datafusion-cli
+
+~~~bash
+# https://datafusion.apache.org/user-guide/cli/datasources.html
+cargo install datafusion-cli
+datafusion-cli -c "show all;"
+cd ~/Documents/rust/rdatafusion/tests
+ls -la data
+datafusion-cli -c "select * from data"
+
+datafusion-cli -c "
+CREATE EXTERNAL TABLE actor STORED AS PARQUET LOCATION 'parquet/public/actor.parquet';
+CREATE EXTERNAL TABLE customer STORED AS PARQUET LOCATION 'parquet/public/customer.parquet';
+CREATE EXTERNAL TABLE payment STORED AS PARQUET LOCATION 'parquet/public/payment.parquet';
+select count(*) from actor;
+SELECT customer.customer_id, customer.first_name, customer.last_name, payment.amount
+FROM customer
+LEFT JOIN payment ON customer.customer_id = payment.customer_id
+ORDER BY payment.amount DESC
+LIMIT 10;
+"
 ~~~
