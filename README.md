@@ -77,6 +77,7 @@ PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname
 
 ~~~bash
 # Pour afficher toutes les dépendances ayant une mise à jour disponible :
+# sudo dnf install openssl-devel pkgconf-pkg-config
 cargo install cargo-outdated
 cargo outdated
 # Pour mettre à jour toutes les dépendances vers les dernières versions autorisées :
