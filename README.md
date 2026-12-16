@@ -80,19 +80,31 @@ PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname
 cargo install cargo-outdated
 cargo outdated
 # Pour mettre à jour toutes les dépendances vers les dernières versions autorisées :
+cargo install cargo-edit
+cargo upgrade --verbose --verbose
 cargo update
 # Pour formater le code
 cargo fmt --
 # Pour compiler le code
 cargo build
+# cargo build --release
 # Pour le lancer
-PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
+PGPASSWORD="${PG_PASSWORD}" target/debug/rdatafusion
+# PGPASSWORD="${PG_PASSWORD}" time -v target/release/rdatafusion
+~~~
+
+Pour information sur la taille des livrables
+
+~~~bash
+user@localhost:~$ ls -lah target/{release,debug}/rdatafusion
+-rwxr-xr-x. 2 user user 1,2G 16 déc.  11:12 target/debug/rdatafusion
+-rwxr-xr-x. 2 user user 183M 16 déc.  11:17 target/release/rdatafusion
 ~~~
 
 ## Resulats
 
 ~~~bash
-user@localhost:~$PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
+user@localhost:~$ PGPASSWORD="${PG_PASSWORD}"  target/debug/rdatafusion
 2026-11-23T22:03:17.186733Z  INFO rdatafusion: Starting PostgreSQL export
 2026-11-23T22:03:17.186836Z  INFO rdatafusion: Connecting to PostgreSQL
 2026-11-23T22:03:17.253361Z  INFO rdatafusion: Connected to PostgreSQL
