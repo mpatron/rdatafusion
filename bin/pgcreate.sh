@@ -46,5 +46,3 @@ echo -e "${GREEN}"'  - url      : http://localhost:9876'"${NOCOLOR}"
 echo -e "${GREEN}"'  - login    :' "${PG_USER}@example.com""${NOCOLOR}"
 echo -e "${GREEN}"'  - password :' "$(podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData')""${NOCOLOR}"
 # ============================
-
-export PGPASSWORD="${PG_PASSWORD}"
