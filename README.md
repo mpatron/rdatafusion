@@ -18,6 +18,14 @@ cargo run
 
 Les valeurs par défaut de connexion sont `localhost`, `myuser` et `mydb`.
 
+## Structure du code
+
+- `src/main.rs` orchestre l’application.
+- `src/config.rs` lit la configuration PostgreSQL depuis l’environnement.
+- `src/postgres.rs` gère la connexion et l’export des tables.
+- `src/parquet.rs` construit les schémas et fichiers Arrow/Parquet.
+- `src/datafusion.rs` charge les fichiers Parquet et exécute la requête d’exemple.
+
 ## podman
 
 ~~~bash
@@ -86,6 +94,8 @@ cargo upgrade --verbose --verbose
 cargo update
 # Pour formater le code
 cargo fmt --
+# Pour lancer les tests unitaires
+cargo test
 # Pour compiler le code
 cargo build
 # cargo build --release
