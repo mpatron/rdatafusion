@@ -18,6 +18,17 @@ cargo run
 
 Les valeurs par défaut de connexion sont `localhost`, `myuser` et `mydb`.
 
+Pour suivre l'export dans un tableau de bord terminal Ratatui :
+
+~~~bash
+cargo run -- --tui
+~~~
+
+Le mode tableau de bord nécessite un terminal interactif. Il affiche la
+progression des exports, les événements récents et le résultat DataFusion ;
+appuyez sur une touche pour revenir au terminal. Sans terminal interactif,
+l'application conserve son affichage texte habituel.
+
 ## Structure du code
 
 - `src/main.rs` orchestre l’application.
@@ -25,6 +36,7 @@ Les valeurs par défaut de connexion sont `localhost`, `myuser` et `mydb`.
 - `src/postgres.rs` gère la connexion et l’export des tables.
 - `src/parquet.rs` construit les schémas et fichiers Arrow/Parquet.
 - `src/datafusion.rs` charge les fichiers Parquet et exécute la requête d’exemple.
+- `src/tui.rs` affiche la progression dans le mode terminal interactif.
 
 ## podman
 

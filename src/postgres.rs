@@ -66,7 +66,7 @@ pub async fn export_table(
     schema_name: &str,
     table_name: &str,
     output_dir: &Path,
-) -> Result<()> {
+) -> Result<u64> {
     tracing::info!(
         schema = schema_name,
         table = table_name,
@@ -150,7 +150,7 @@ pub async fn export_table(
         output = %table_path.display(),
         "Table export completed"
     );
-    Ok(())
+    Ok(total_rows)
 }
 
 #[cfg(test)]

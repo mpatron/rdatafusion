@@ -1,7 +1,14 @@
 use anyhow::Result;
-use datafusion::prelude::*;
+use datafusion::{arrow::util::pretty::pretty_format_batches, common::ScalarValue, prelude::*};
 
-pub async fn explore_export(output_dir: &str) -> Result<()> {
+#[derive(Clone, Debug)]
+pub struct QueryResults {
+    pub headers: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub pretty: String,
+}
+
+pub async fn explore_export(output_dir: &str) -> Result<QueryResults> {
     let ctx = SessionContext::new();
 
     tracing::info!("Registering Parquet files");
@@ -36,8 +43,32 @@ pub async fn explore_export(output_dir: &str) -> Result<()> {
 
     tracing::info!("Executing DataFusion query");
     let df = ctx.sql(sql).await?;
-    df.show().await?;
-    tracing::info!("End DataFusion query");
+    let batches = df.collect().await?;
+    let headers = batches
+        .first()
+        .map(|batch| {
+            batch
+                .schema()
+                .fields()
+                .iter()
+                .map(|field| field.name().clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut rows = Vec::new();
+    for batch in &batches {
+        for row_index in 0..batch.num_rows() {
+            let mut row = Vec::with_capacity(batch.num_columns());
+            for column in batch.columns() {
+                row.push(ScalarValue::try_from_array(column, row_index)?.to_string());
+            }
+            rows.push(row);
+        }
+    }
 
-    Ok(())
+    Ok(QueryResults {
+        headers,
+        rows,
+        pretty: pretty_format_batches(&batches)?.to_string(),
+    })
 }
