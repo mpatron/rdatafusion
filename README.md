@@ -95,8 +95,10 @@ cargo upgrade --verbose --verbose
 cargo update
 # Pour formater le code
 cargo fmt --
-# Pour lancer les tests unitaires
+# Pour lancer les tests (la base PostgreSQL doit être démarrée et PGPASSWORD défini)
 cargo test
+# Pour lancer uniquement le test d'intégration PostgreSQL
+cargo test --test postgres_availability
 # Pour compiler le code
 cargo build
 # cargo build --release

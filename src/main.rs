@@ -3,7 +3,8 @@ use std::{fs, path::Path};
 use anyhow::{Context, Result};
 use tracing_subscriber::EnvFilter;
 
-mod config;
+use rdatafusion::config;
+
 mod datafusion;
 mod parquet;
 mod postgres;
