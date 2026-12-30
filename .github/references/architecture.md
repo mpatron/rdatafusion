@@ -1,146 +1,96 @@
 # Architecture du projet
 
-Ce dépôt est une application Rust qui exporte des tables PostgreSQL vers
-Apache Parquet, puis interroge les fichiers avec Apache DataFusion.
+## Modules
 
-## Stack technique
+- `src/main.rs` : point d'entrée, modes texte/TUI et orchestration du pipeline.
+- `src/config.rs` : configuration PostgreSQL issue des variables d'environnement.
+- `src/postgres.rs` : métadonnées, requêtes d'export, streaming et écriture.
+- `src/parquet.rs` : schémas Arrow, batches, identifiants SQL et chemins.
+- `src/datafusion.rs` : chargement des Parquet, requête d'exemple et résultat.
+- `src/tui.rs` : progression Ratatui/Crossterm et restauration du terminal.
+- `src/lib.rs` : exposition du module partagé `config`.
+- `tests/postgres_availability.rs` : test d'intégration PostgreSQL conditionnel.
 
-- Rust édition 2024.
-- Tokio pour l'exécution asynchrone.
-- `tokio-postgres` pour PostgreSQL.
-- Apache Arrow et Parquet pour les batches et les fichiers.
-- Apache DataFusion 56 pour l'enregistrement et l'interrogation des fichiers.
-- `anyhow` pour les erreurs applicatives contextualisées.
-- `tracing` et `tracing-subscriber` pour les logs.
-- Ratatui et Crossterm pour l'interface TUI optionnelle.
+`src/main.rs` reste le point d'entrée binaire. Ne pas dupliquer une fonction ou
+un type déjà disponible dans un module existant.
 
-Ne pas remplacer ces composants ni modifier leurs versions sans justification
-explicite et sans mise à jour cohérente des tests et de cette documentation.
-
-## Pipeline principal
-
-Le déroulement standard est le suivant :
-
-1. Lire la configuration PostgreSQL depuis les variables d'environnement.
-2. Se connecter avec `tokio-postgres`.
-3. Découvrir les tables des schémas utilisateur.
-4. Exporter chaque table dans `parquet/<schema>/<table>.parquet`.
-5. Charger les fichiers Parquet dans DataFusion.
-6. Exécuter la requête d'exemple reproductible.
-7. Afficher le résultat dans la console ou dans la TUI.
-
-Ce pipeline doit rester valide lors d'une modification normale.
-
-## Responsabilités des modules
-
-### Point d'entrée
-
-- `src/main.rs` initialise la journalisation hors TUI.
-- Il orchestre le pipeline, les événements de progression et les modes texte/TUI.
-- Il crée le dossier `parquet/`.
-- Il ne doit pas dupliquer la logique des autres modules.
-
-### Configuration
-
-- `src/lib.rs` expose les modules partagés.
-- `src/config.rs` lit `PGPASSWORD`, `PGHOST`, `PGPORT`, `PGUSER` et
-  `PGDATABASE`.
-- `PGPASSWORD` est obligatoire.
-- Les valeurs par défaut sont `localhost`, `myuser` et `mydb`.
-- `PGPORT` doit être un entier valide sur 16 bits.
-
-### PostgreSQL
-
-`src/postgres.rs` est responsable de :
-
-- l'établissement de la connexion ;
-- la découverte des tables des schémas utilisateur ;
-- la découverte des colonnes ;
-- la construction des requêtes d'export ;
-- le streaming des lignes ;
-- l'écriture par batches Parquet ;
-- la finalisation des fichiers.
-
-Les schémas système, dont `information_schema` et les schémas commençant par
-`pg_`, ne sont pas exportés. Les noms de schéma, de table et de colonne doivent
-être échappés comme identifiants SQL.
-
-### Arrow et Parquet
-
-`src/parquet.rs` est responsable de :
-
-- la construction du schéma Arrow ;
-- la création des `RecordBatch` ;
-- la conversion des colonnes en `Option<String>` ;
-- l'échappement des identifiants SQL ;
-- l'encodage stable des composants de chemin.
-
-Les colonnes PostgreSQL sont actuellement exportées sous forme de texte afin
-d'éviter une conversion implicite. Toute nouvelle correspondance de type doit
-être explicite, testée et documentée.
-
-### DataFusion
-
-`src/datafusion.rs` :
-
-- crée un `SessionContext` ;
-- enregistre les fichiers `actor`, `film_actor` et `film` du schéma `public` ;
-- exécute la requête de jointure reproductible ;
-- collecte les batches ;
-- fournit les données structurées et leur représentation lisible.
-
-Les fichiers attendus ne doivent pas être supposés présents sans vérification
-ni erreur contextualisée.
-
-### TUI
-
-`src/tui.rs` affiche l'avancement avec Ratatui et Crossterm.
-
-La TUI est activée seulement si `--tui` est demandé et si l'entrée et la sortie
-sont des terminaux interactifs. Elle reçoit des événements explicites pour les
-états de connexion, d'export, de requête, de succès et d'échec.
-
-Le terminal brut, l'écran alternatif et le curseur doivent être restaurés dans
-tous les cas. Les erreurs de la tâche principale et celles de restauration
-doivent être gérées conjointement.
-
-## Flux des données
+## Pipeline
 
 ```text
-Variables d'environnement
+PG* + configuration
         |
         v
 src/config.rs
         |
         v
-src/postgres.rs ----> PostgreSQL
+src/postgres.rs -> métadonnées + flux
         |
         v
-src/parquet.rs ----> parquet/<schema>/<table>.parquet
+src/parquet.rs -> parquet/<schema>/<table>.parquet
         |
         v
-src/datafusion.rs --> QueryResults
+src/datafusion.rs -> SessionContext + QueryResults
         |
         v
-Console ou src/tui.rs
+console ou src/tui.rs
 ```
 
-## Chemins de sortie
+## Configuration PostgreSQL
 
-Les composants de schéma et de table sont encodés avant la construction du
-chemin. Le résultat attendu reste sous `parquet/` :
+- `PGPASSWORD` est obligatoire.
+- `PGHOST` vaut `localhost` par défaut.
+- `PGPORT` est valide uniquement sur 16 bits lorsqu'il est fourni.
+- `PGUSER` vaut `myuser` par défaut.
+- `PGDATABASE` vaut `mydb` par défaut.
 
-- schéma : `parquet/<schema-encodé>/`
-- table : `parquet/<schema-encodé>/<table-encodée>.parquet`
+Ne jamais écrire de secret dans le code, les tests, les journaux ou la
+documentation.
 
-Un nom contenant `/`, des espaces ou des caractères non ASCII ne doit jamais
-produire un chemin en dehors du dossier de sortie.
+## PostgreSQL et export
 
-## Tests
+`src/postgres.rs` découvre les tables depuis `pg_catalog.pg_tables`, à
+l'exclusion de `information_schema` et des schémas commençant par `pg_`. Il
+découvre ensuite les colonnes depuis `information_schema.columns`.
 
-- Les tests unitaires couvrent les fonctions pures et les modules concernés.
-- `tests/postgres_availability.rs` vérifie PostgreSQL uniquement lorsqu'une
-  instance accessible est configurée.
-- Les tests ne doivent pas supposer que PostgreSQL est disponible.
-- Les tests liés à PostgreSQL doivent être isolés et ne jamais écrire de
-  mot de passe ou de secret dans les assertions, les journaux ou le code.
+Les identifiants dynamiques sont échappés avec des guillemets doubles. Les
+valeurs de requête sont paramétrées avec `$1`, `$2`, etc. La lecture utilise
+`query_raw()` et des batches bornés.
+
+## Arrow et Parquet
+
+`src/parquet.rs` crée actuellement un schéma nullable de type `Utf8` pour chaque
+colonne. Les valeurs PostgreSQL sont exportées sous forme de texte afin d'éviter
+une conversion implicite.
+
+Toute nouvelle correspondance PostgreSQL → Arrow doit être explicite, testée,
+documentée et observée dans les tests.
+
+Chaque fichier est écrit dans :
+
+```text
+parquet/<composant-schéma-encodé>/<composant-table-encodé>.parquet
+```
+
+L'encodage des composants doit empêcher tout nom de produire un chemin hors de
+`parquet/`. Le writer doit être fermé avec `close()` après les écritures.
+
+## DataFusion
+
+`src/datafusion.rs` charge les exportations `public/actor.parquet`,
+`public/film_actor.parquet` et `public/film.parquet`, puis exécute la requête
+d'exemple reliant les films aux acteurs.
+
+Ne pas supposer que ces fichiers existent : vérifier le chemin et retourner une
+erreur contextualisée. Conserver la requête reproductible tant qu'un changement
+n'est pas demandé explicitement.
+
+## TUI
+
+La TUI n'est active que si `--tui` est demandé et si stdin/stdout sont des
+terminaux. Hors TUI, conserver des logs lisibles.
+
+Les événements représentent au minimum : connexion, export démarré, table
+démarrée, table terminée, requête, succès et échec.
+
+Le terminal doit être restauré dans tous les cas : mode brut, écran alternatif
+et curseur. Les erreurs du pipeline et de restauration doivent être combinées.
