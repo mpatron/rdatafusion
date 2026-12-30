@@ -60,7 +60,7 @@ Respecter les conventions Rust :
 
 Ne pas introduire d'abstraction inutile.
 
-## 4. Ownership et Borrowing
+## 4. Ownership et borrowing
 
 Privilégier les références lorsque la propriété
 des données n'est pas nécessaire.
@@ -92,7 +92,7 @@ Utiliser `Result<T, E>` pour les opérations
 susceptibles d'échouer.
 
 Ne pas utiliser `unwrap()` ou `expect()`
-dans le code de production sauf invariant
+dans le code de production, sauf pour un invariant
 documenté et justifié.
 
 Préférer la propagation des erreurs avec `?`.
@@ -113,7 +113,7 @@ Utiliser :
 
 - `thiserror` pour les erreurs métier typées.
 - `anyhow` pour la propagation d'erreurs
-  dans les applications, si déjà disponible.
+  dans les applications, si cette dépendance est déjà disponible.
 
 Ne pas ajouter ces dépendances automatiquement.
 
@@ -137,9 +137,9 @@ en fonction asynchrone sans nécessité.
 
 Lorsque le projet utilise Apache DataFusion :
 
-- Respecter la version définie dans Cargo.toml.
+- Respecter la version définie dans `Cargo.toml`.
 - Réutiliser les API existantes du projet.
-- Éviter les conversions inutiles de RecordBatch.
+- Éviter les conversions inutiles de `RecordBatch`.
 - Privilégier les opérations vectorisées.
 - Limiter les allocations intermédiaires.
 - Respecter les types Apache Arrow.
@@ -163,7 +163,7 @@ Avant une optimisation :
 
 1. Identifier le problème.
 2. Définir une mesure de référence.
-3. Identifier les allocations ou traitements coûteux.
+3. Identifier les allocations ou les traitements coûteux.
 4. Proposer une modification ciblée.
 5. Comparer les performances avant et après.
 
@@ -181,12 +181,12 @@ accompagnée de tests adaptés.
 
 Prévoir :
 
-- Tests unitaires.
-- Tests d'intégration lorsque nécessaires.
-- Tests des erreurs.
-- Tests des cas limites.
-- Tests des entrées vides.
-- Tests des valeurs NULL lorsque pertinentes.
+- Des tests unitaires.
+- Des tests d'intégration lorsque nécessaires.
+- Des tests des erreurs.
+- Des tests des cas limites.
+- Des tests des entrées vides.
+- Des tests des valeurs NULL lorsque pertinentes.
 
 Exemple :
 
@@ -196,116 +196,116 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_count_c*aracters() {
-        assert_eq!(co*nt_characters("hello"), 5);
-      * assert_eq!(count_characters(""), *);
-        assert_eq!(count_charac*ers("é"), 1);
+    fn test_count_characters() {
+        assert_eq!(count_characters("hello"), 5);
+        assert_eq!(count_characters(""), 0);
+        assert_eq!(count_characters("é"), 1);
     }
 }
 ```
 
-Ne pas *upprimer un test pour faire passer*une modification.
+Ne pas supprimer un test pour faire passer une modification.
 
-## 10. Validati*n
+## 10. Validation
 
-Après toute modification de cod* :
+Après toute modification de code :
 
-Exécuter, lorsque l'environnem*nt le permet :
+Exécuter, lorsque l'environnement le permet :
 
 ```bash
-cargo fmt *-all -- --check
-cargo check --all-*argets
-cargo clippy --all-targets *- -D warnings
+cargo fmt --all -- --check
+cargo check --all-targets
+cargo clippy --all-targets --all-features -- -D warnings
 cargo test
 ```
 
-Pour*un workspace :
+Pour un workspace :
 
 ```bash
-cargo test*--workspace
+cargo test --workspace
 ```
 
-Si une commande é*houe :
+Si une commande échoue :
 
-1. Examiner le message d'e*reur.
+1. Examiner le message d'erreur.
 2. Identifier la cause.
-3. C*rriger le problème.
-4. Relancer la*validation concernée.
+3. Corriger le problème.
+4. Relancer la validation concernée.
 
-Ne jamais d*clarer une validation réussie
-si e*le n'a pas été exécutée.
+Ne jamais déclarer une validation réussie
+si elle n'a pas été exécutée.
 
-## 11. D*cumentation
+## 11. Documentation
 
-Documenter les API pu*liques lorsque nécessaire.
+Documenter les API publiques lorsque nécessaire.
 
-Utilis*r les commentaires Rustdoc :
+Utiliser les commentaires Rustdoc :
 
-```r*st
-/// Calcule le nombre de caract*res Unicode.
+```rust
+/// Calcule le nombre de caractères Unicode.
 ///
 /// # Arguments
-/*/
-/// * `value` - Chaîne à analyse*.
+///
+/// * `value` - Chaîne à analyser.
 ///
 /// # Returns
 ///
-/// Nombre*de caractères Unicode.
-pub fn coun*_characters(value: &str) -> usize *
+/// Nombre de caractères Unicode.
+pub fn count_characters(value: &str) -> usize {
     value.chars().count()
 }
 ```
 
-*viter les commentaires qui répèten* simplement
+Éviter les commentaires qui répètent simplement
 le code.
 
-## 12. Modif*cation du code existant
+## 12. Modification du code existant
 
-Lorsqu'un* modification est demandée :
+Lorsqu'une modification est demandée :
 
-1. C*mprendre le comportement actuel.
-2* Identifier les fichiers concernés*
-3. Proposer une modification mini*ale.
-4. Préserver les API publique* sauf demande contraire.
-5. Adapte* les tests.
-6. Exécuter les valida*ions disponibles.
+1. Comprendre le comportement actuel.
+2. Identifier les fichiers concernés.
+3. Proposer une modification minimale.
+4. Préserver les API publiques sauf demande contraire.
+5. Adapter les tests.
+6. Exécuter les validations disponibles.
 
-Ne pas refactor*ser des modules sans rapport
-avec *a demande.
+Ne pas refactoriser des modules sans rapport
+avec la demande.
 
-## 13. Réponse attendu* de Copilot
+## 13. Réponse attendue de Copilot
 
-Après une*modification, fournir :
+Après une modification, fournir :
 
-### Modif*cations
+### Modifications
 
-- Fichiers modifiés.
-- Ré*umé des changements.
-- Justificati*n des choix techniques.
+- Les fichiers modifiés.
+- Un résumé des changements.
+- La justification des choix techniques.
 
-### Valid*tion
+### Validation
 
-- Commandes exécutées.
-- Rés*ltats obtenus.
-- Tests non exécuté* et raisons.
+- Les commandes exécutées.
+- Les résultats obtenus.
+- Les tests non exécutés et leurs raisons.
 
-### Points d'attenti*n
+### Points d'attention
 
-- Limitations éventuelles.
-- Im*acts sur les performances.
-- Risqu*s de compatibilité.
+- Les limitations éventuelles.
+- Les impacts sur les performances.
+- Les risques de compatibilité.
 
-Rester concis*et factuel.
+Rester concis et factuel.
 
-## 14. Ressources com*lémentaires
+## 14. Ressources complémentaires
 
-Consulter si nécessai*e :
+Consulter si nécessaire :
 
-- `references/architecture.md*
-  pour comprendre l'architecture *u projet.
+- `references/architecture.md`
+  pour comprendre l'architecture du projet.
 
-- `references/coding-st*ndards.md`
-  pour les conventions *upplémentaires.
+- `references/coding-standards.md`
+  pour les conventions supplémentaires.
 
-Utiliser `scripts*check.sh`
-pour exécuter les contrô*es automatisés.
+Utiliser `scripts/check.sh`
+pour exécuter les contrôles automatisés.
