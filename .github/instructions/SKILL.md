@@ -50,5 +50,5 @@ cargo test --test postgres_availability
 Ce test dépend de `PGPASSWORD` et d'une instance PostgreSQL accessible.
 Ne pas prétendre qu'il a réussi lorsqu'il n'a pas été exécuté.
 
-Utiliser [.github/scripts/check.sh](../../.github/scripts/check.sh)
+Utiliser [.github/instructions/scripts/check.sh](../../.github/instructions/scripts/check.sh)
 pour lancer les contrôles standard disponibles.
