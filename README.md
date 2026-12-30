@@ -93,10 +93,11 @@ Il faut charger la base dvdrental.
 
 ~~~bash
 unzip data/dvdrental.zip.bin -d /tmp
-PG_PASSWORD=$(podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData')
-PGPASSWORD="${PG_PASSWORD}" pg_restore --host=localhost --username=${PG_USER} --dbname=${PG_DB} --verbose --clean --if-exists --no-owner /tmp/dvdrental.tar
-PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command="VACUUM (VERBOSE, ANALYZE);"
-PGPASSWORD="${PG_PASSWORD}" psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command='\dt+'
+echo PGPASSWORD=${PGPASSWORD} est déjà dans .envrc
+echo PG_PASSWORD=$(podman secret inspect mysecretpostgrespassword --showsecret | jq '.[].SecretData')
+pg_restore --host=localhost --username=${PG_USER} --dbname=${PG_DB} --verbose --clean --if-exists --no-owner /tmp/dvdrental.tar
+psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command="VACUUM (VERBOSE, ANALYZE);"
+psql --host=localhost --username=${PG_USER} --dbname=${PG_DB} --command='\dt+'
 ~~~
 
 ## Run
