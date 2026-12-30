@@ -41,4 +41,4 @@ Ne pas changer ces technologies ou leurs versions sans justification explicite.
 
 - [Architecture du dépôt](references/architecture.md)
 - [Conventions Rust du dépôt](references/coding-standards.md)
-- [Script de validation](scripts/check.sh)
+- [Script de validation](rust-development/scripts/check.sh)
