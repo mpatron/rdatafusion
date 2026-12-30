@@ -52,6 +52,7 @@ podman container prune --force
 podman volume prune --force
 podman network prune --force
 podman system prune --all --force
+podman system prune --external --force
 ~~~
 
 ## Installation de postgresql avec podman dans un pod (♥♥ préféré ♥♥)
