@@ -38,6 +38,10 @@ l'application conserve son affichage texte habituel.
 - `src/datafusion.rs` charge les fichiers Parquet et exécute la requête d’exemple.
 - `src/tui.rs` affiche la progression dans le mode terminal interactif.
 
+## Copilot
+
+Faire le "/create-skill" dans vscode.
+
 ## podman
 
 ~~~bash
